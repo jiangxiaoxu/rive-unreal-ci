@@ -135,9 +135,6 @@ jobs:
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/git/ref/tags/${release_tag}")
             case "$display_status" in
               200)
-                if [[ -z "$existing" ]]; then
-                  echo "CI tag $release_tag exists without a release." >&2; exit 1
-                fi
                 display_type=$(jq -r '.object.type' "$RUNNER_TEMP/display-tag.json")
                 display_sha=$(jq -r '.object.sha' "$RUNNER_TEMP/display-tag.json")
                 while [[ "$display_type" == tag && "$display_sha" =~ ^[0-9a-f]{40}$ ]]; do
@@ -149,6 +146,9 @@ jobs:
                   echo "CI tag $release_tag does not point to a commit." >&2; exit 1
                 fi
                 verify_main_ancestor "$release_tag" "$display_sha"
+                if [[ -z "$existing" ]]; then
+                  echo "Rebuilding missing release $release_tag for its existing CI tag."
+                fi
                 ;;
               404)
                 if [[ -n "$existing" ]] && ! jq -e '.draft == true and .target_commitish == "main"' <<< "$existing" >/dev/null; then

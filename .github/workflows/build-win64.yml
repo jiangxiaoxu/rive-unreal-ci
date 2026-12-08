@@ -245,11 +245,11 @@ jobs:
               tag_ref=$(cat "$RUNNER_TEMP/api-response.json")
               tag_type=$(jq -r '.object.type' <<< "$tag_ref")
               tag_sha=$(jq -r '.object.sha' <<< "$tag_ref")
-              if [[ "$tag_type" == tag && "$tag_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              while [[ "$tag_type" == tag && "$tag_sha" =~ ^[0-9a-f]{40}$ ]]; do
                 tag_object=$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${tag_sha}")
                 tag_type=$(jq -r '.object.type' <<< "$tag_object")
                 tag_sha=$(jq -r '.object.sha' <<< "$tag_object")
-              fi
+              done
               if [[ "$tag_type" != commit || ! "$tag_sha" =~ ^[0-9a-f]{40}$ ]]; then
                 echo "CI tag $RELEASE_TAG does not point to a commit." >&2; exit 1
               fi
@@ -282,10 +282,21 @@ jobs:
                 echo "Release $RELEASE_TAG has an unexpected prerelease flag." >&2; exit 1
               fi
           else
-              if [[ -n "$tag_ref" ]]; then
-                echo "CI tag $RELEASE_TAG exists without a release." >&2; exit 1
-              fi
               create_flags=(--repo "$GITHUB_REPOSITORY" --target main --title "$RELEASE_TAG source plugin" --notes-file "$RUNNER_TEMP/release-notes.md" --draft)
+              if [[ -n "$tag_ref" ]]; then
+                if [[ "$CHANNEL" != tag || "$RELEASE_TAG" != "tag-$UPSTREAM_TAG" ||
+                      ! "$UPSTREAM_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+                  echo "CI tag $RELEASE_TAG exists without a release." >&2; exit 1
+                fi
+                # A failed release lookup can also mean an API error. The list includes drafts.
+                release_exists=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" |
+                  jq -r --arg tag "$RELEASE_TAG" 'any(.[][]; .tag_name == $tag)')
+                if [[ "$release_exists" != false ]]; then
+                  echo "Cannot inspect existing release $RELEASE_TAG." >&2; exit 1
+                fi
+                echo "Recreating release $RELEASE_TAG with its existing CI tag."
+                create_flags+=(--verify-tag)
+              fi
               if [[ "$CHANNEL" != stable ]]; then create_flags+=(--prerelease --latest=false); fi
               gh release create "$RELEASE_TAG" "${create_flags[@]}"
               api_url=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json apiUrl --jq '.apiUrl')
