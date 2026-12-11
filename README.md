@@ -7,7 +7,7 @@ modify or fork the upstream plugin.
 ## Releases
 
 The [stable workflow](.github/workflows/release-win64.yml) checks upstream
-published, non-prerelease Releases every hour at minute 17. Each new version
+published, non-prerelease Releases at 00:17 and 12:17 UTC. Each new version
 is built from its upstream tag commit and published here as `stable-<tag>`.
 The 2 newest stable packages are retained. Monitoring starts with upstream
 `0.4.26`; older versions are not built automatically. `built-release-*` CI
@@ -15,14 +15,15 @@ tags record completed upstream releases so pruning a package does not rebuild
 it on the next check.
 
 The [tag workflow](.github/workflows/tags-win64.yml) checks all upstream Git
-tags every hour at minute 37, including weekly tags and tags without a GitHub
-Release. New tags are built and published as `tag-<tag>` prereleases without
-changing the latest stable release. Only the newest weekly package, ordered by
-the date in its upstream tag, is retained. Completion tags record built weekly
-versions so pruning does not rebuild them on the next check. Other tag packages
-are retained independently of the stable and daily channels. Existing tags in
-[the baseline](.github/upstream-tags-baseline.json), captured on 2026-10-26, are excluded
-from automatic builds; manually supply `upstream_tag` to build any existing tag.
+tags at 02:37, 08:37, 14:37, and 20:37 UTC, including weekly tags and tags
+without a GitHub Release. New tags are built and published as `tag-<tag>`
+prereleases without changing the latest stable release. Only the newest weekly
+package, ordered by the date in its upstream tag, is retained. Completion tags
+record built weekly versions so pruning does not rebuild them on the next check.
+Other tag packages are retained independently of the stable and daily channels.
+Existing tags in [the baseline](.github/upstream-tags-baseline.json), captured on
+2026-10-26, are excluded from automatic builds; manually supply `upstream_tag` to
+build any existing tag.
 The one-version weekly retention also applies to manually requested historical
 weeklies, so an older weekly package is removed after it is rebuilt.
 Tag names must use letters, digits, dots, underscores, or hyphens and start

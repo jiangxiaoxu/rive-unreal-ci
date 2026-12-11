@@ -8,7 +8,7 @@ on:
       - '.github/workflows/build-win64.yml'
       - 'Scripts/package_ci_release.py'
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 0,12 * * *'
   workflow_dispatch:
     inputs:
       upstream_tag:
